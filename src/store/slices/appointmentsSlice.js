@@ -181,3 +181,4 @@ export const {
 
 export default appointmentsSlice.reducer
 
+
