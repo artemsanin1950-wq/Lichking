@@ -1,65 +1,100 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import './App.css'
-import { usePatients, useCreatePatient, useDeletePatient } from './hooks/usePatients'
-import { useDoctors } from './hooks/useDoctors'
-import { useAppointments, useCreateAppointment, useDeleteAppointment } from './hooks/useAppointments'
-import { usePatientProfile, useDoctorProfile } from './hooks/useProfile'
-import { useQueryClient } from '@tanstack/react-query'
-import { fetchPatient } from './api/patients'
-import { fetchDoctor } from './api/doctors'
+import { usePatients } from './store/hooks/usePatients'
+import { useDoctors } from './store/hooks/useDoctors'
+import { useAppointments } from './store/hooks/useAppointments'
 
 function PatientsList() {
   const [selectedPatientId, setSelectedPatientId] = useState(null)
-  const queryClient = useQueryClient()
+  const [searchValue, setSearchValue] = useState('')
+  
+  const {
+    filteredPatients,
+    selectedPatient,
+    loading,
+    error,
+    loadPatients,
+    loadPatientById,
+    setSelectedPatient,
+    clearSelectedPatient,
+    setSearchFilter,
+    clearError,
+  } = usePatients()
 
-  const { data: patients = [], isLoading, error, refetch } = usePatients()
+  useEffect(() => {
+    loadPatients()
+  }, [])
 
-  const handlePatientHover = (patientId) => {
-    queryClient.prefetchQuery({
-      queryKey: ['patients', 'detail', patientId],
-      queryFn: () => fetchPatient(patientId),
-      staleTime: 5 * 60 * 1000,
-    })
+  useEffect(() => {
+    if (selectedPatientId) {
+      loadPatientById(selectedPatientId)
+    }
+  }, [selectedPatientId])
+
+  useEffect(() => {
+    setSearchFilter(searchValue)
+  }, [searchValue])
+
+  const handlePatientClick = (patient) => {
+    if (selectedPatientId === patient.id) {
+      setSelectedPatientId(null)
+      clearSelectedPatient()
+    } else {
+      setSelectedPatientId(patient.id)
+      setSelectedPatient(patient)
+    }
   }
 
-  const { data: patientProfile, isLoading: profileLoading } = usePatientProfile(selectedPatientId, {
-    enabled: !!selectedPatientId,
-  })
-
-  if (isLoading) return <div className="loading">Загрузка пациентов...</div>
-  if (error) return <div className="error">Ошибка: {error.message || 'Не удалось загрузить пациентов'}</div>
+  if (loading && filteredPatients.length === 0) return <div className="loading">Загрузка пациентов...</div>
+  if (error) {
+    return (
+      <div className="error">
+        Ошибка: {error}
+        <button onClick={clearError} style={{ marginLeft: '1rem' }}>Закрыть</button>
+      </div>
+    )
+  }
 
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
         <h2>Список пациентов</h2>
-        <button className="btn btn-primary" onClick={() => refetch()}>
-          🔄 Обновить
-        </button>
+        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+          <input
+            type="text"
+            className="input"
+            placeholder="Поиск по имени или email"
+            value={searchValue}
+            onChange={(e) => setSearchValue(e.target.value)}
+            style={{ width: '250px' }}
+          />
+          <button className="btn btn-primary" onClick={() => loadPatients()}>
+            Обновить
+          </button>
+        </div>
       </div>
       <div className="grid">
-        {patients.map(patient => (
+        {filteredPatients.map(patient => (
           <div
             key={patient.id}
             className="card"
-            onMouseEnter={() => handlePatientHover(patient.id)}
-            onClick={() => setSelectedPatientId(patient.id === selectedPatientId ? null : patient.id)}
+            onClick={() => handlePatientClick(patient)}
             style={{ cursor: 'pointer', border: selectedPatientId === patient.id ? '2px solid var(--primary-color)' : '2px solid transparent' }}
           >
             <h3>{patient.name}</h3>
             <p><strong>Email:</strong> {patient.email}</p>
             <p><strong>Телефон:</strong> {patient.phone}</p>
             <p><strong>Город:</strong> {patient.address?.city}</p>
-            {selectedPatientId === patient.id && patientProfile && (
+            {selectedPatientId === patient.id && selectedPatient && (
               <div style={{ marginTop: '1rem', padding: '1rem', background: 'var(--bg-color)', borderRadius: '8px' }}>
-                <h4>Детали профиля (Dependent Query)</h4>
-                {profileLoading ? (
+                <h4>Детали профиля</h4>
+                {loading ? (
                   <p>Загрузка профиля...</p>
                 ) : (
                   <>
-                    <p><strong>Username:</strong> {patientProfile.username}</p>
-                    <p><strong>Website:</strong> {patientProfile.website}</p>
-                    <p><strong>Компания:</strong> {patientProfile.company?.name}</p>
+                    <p><strong>Username:</strong> {selectedPatient.username}</p>
+                    <p><strong>Website:</strong> {selectedPatient.website}</p>
+                    <p><strong>Компания:</strong> {selectedPatient.company?.name}</p>
                   </>
                 )}
               </div>
@@ -73,24 +108,48 @@ function PatientsList() {
 
 function DoctorsList() {
   const [selectedDoctorId, setSelectedDoctorId] = useState(null)
-  const queryClient = useQueryClient()
+  
+  const {
+    doctors,
+    selectedDoctor,
+    loading,
+    error,
+    loadDoctors,
+    loadDoctorById,
+    setSelectedDoctor,
+    clearSelectedDoctor,
+    clearError,
+  } = useDoctors()
 
-  const { data: doctors = [], isLoading, error } = useDoctors()
+  useEffect(() => {
+    loadDoctors()
+  }, [])
 
-  const handleDoctorHover = (doctorId) => {
-    queryClient.prefetchQuery({
-      queryKey: ['doctors', 'detail', doctorId],
-      queryFn: () => fetchDoctor(doctorId),
-      staleTime: 10 * 60 * 1000,
-    })
+  useEffect(() => {
+    if (selectedDoctorId) {
+      loadDoctorById(selectedDoctorId)
+    }
+  }, [selectedDoctorId])
+
+  const handleDoctorClick = (doctor) => {
+    if (selectedDoctorId === doctor.id) {
+      setSelectedDoctorId(null)
+      clearSelectedDoctor()
+    } else {
+      setSelectedDoctorId(doctor.id)
+      setSelectedDoctor(doctor)
+    }
   }
 
-  const { data: doctorProfile } = useDoctorProfile(selectedDoctorId, {
-    enabled: !!selectedDoctorId,
-  })
-
-  if (isLoading) return <div className="loading">Загрузка врачей...</div>
-  if (error) return <div className="error">Ошибка: {error.message || 'Не удалось загрузить врачей'}</div>
+  if (loading && doctors.length === 0) return <div className="loading">Загрузка врачей...</div>
+  if (error) {
+    return (
+      <div className="error">
+        Ошибка: {error}
+        <button onClick={clearError} style={{ marginLeft: '1rem' }}>Закрыть</button>
+      </div>
+    )
+  }
 
   return (
     <div>
@@ -100,18 +159,17 @@ function DoctorsList() {
           <div
             key={doctor.id}
             className="card"
-            onMouseEnter={() => handleDoctorHover(doctor.id)}
-            onClick={() => setSelectedDoctorId(doctor.id === selectedDoctorId ? null : doctor.id)}
+            onClick={() => handleDoctorClick(doctor)}
             style={{ cursor: 'pointer', border: selectedDoctorId === doctor.id ? '2px solid var(--primary-color)' : '2px solid transparent' }}
           >
             <h3>{doctor.name}</h3>
             <p><strong>Специализация:</strong> {doctor.specialization}</p>
             <p><strong>Опыт работы:</strong> {doctor.experience}</p>
             <p>{doctor.description}</p>
-            {selectedDoctorId === doctor.id && doctorProfile && (
+            {selectedDoctorId === doctor.id && selectedDoctor && (
               <div style={{ marginTop: '1rem', padding: '1rem', background: 'var(--bg-color)', borderRadius: '8px' }}>
-                <h4>Детали профиля (Dependent Query)</h4>
-                <p><strong>Полное описание:</strong> {doctorProfile.description}</p>
+                <h4>Детали профиля</h4>
+                <p><strong>Полное описание:</strong> {selectedDoctor.description}</p>
               </div>
             )}
           </div>
@@ -124,11 +182,28 @@ function DoctorsList() {
 function AppointmentsList() {
   const [newAppointment, setNewAppointment] = useState({ patientName: '', date: '', time: '', notes: '' })
   const [showForm, setShowForm] = useState(false)
+  const [statusFilter, setStatusFilter] = useState('')
+  
+  const {
+    filteredAppointments,
+    loading,
+    error,
+    stats,
+    loadAppointments,
+    addAppointment,
+    removeAppointment,
+    setStatusFilter: setStatusFilterAction,
+    clearFilters,
+    clearError,
+  } = useAppointments()
 
-  const { data: appointments = [], isLoading, error } = useAppointments()
+  useEffect(() => {
+    loadAppointments()
+  }, [])
 
-  const createAppointmentMutation = useCreateAppointment()
-  const deleteAppointmentMutation = useDeleteAppointment()
+  useEffect(() => {
+    setStatusFilterAction(statusFilter)
+  }, [statusFilter])
 
   const handleCreateAppointment = async () => {
     if (!newAppointment.patientName.trim()) {
@@ -136,7 +211,7 @@ function AppointmentsList() {
     }
 
     try {
-      await createAppointmentMutation.mutateAsync({
+      await addAppointment({
         patientName: newAppointment.patientName,
         date: newAppointment.date || new Date().toLocaleDateString('ru-RU'),
         time: newAppointment.time || '10:00',
@@ -156,23 +231,60 @@ function AppointmentsList() {
     }
 
     try {
-      await deleteAppointmentMutation.mutateAsync(id)
+      await removeAppointment(id)
     } catch (err) {
       console.error('Ошибка при удалении записи:', err)
     }
   }
 
-  if (isLoading) return <div className="loading">Загрузка записей...</div>
-  if (error) return <div className="error">Ошибка: {error.message || 'Не удалось загрузить записи'}</div>
+  if (loading && filteredAppointments.length === 0) return <div className="loading">Загрузка записей...</div>
+  if (error) {
+    return (
+      <div className="error">
+        Ошибка: {error}
+        <button onClick={clearError} style={{ marginLeft: '1rem' }}>Закрыть</button>
+      </div>
+    )
+  }
 
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
         <h2>Записи на приём</h2>
-        <button className="btn btn-primary" onClick={() => setShowForm(!showForm)}>
-          {showForm ? '✕ Отмена' : '➕ Добавить запись'}
-        </button>
+        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+          <select
+            className="select"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            style={{ width: '200px' }}
+          >
+            <option value="">Все статусы</option>
+            <option value="Запланировано">Запланировано</option>
+            <option value="В процессе">В процессе</option>
+            <option value="Завершено">Завершено</option>
+          </select>
+          <button className="btn btn-primary" onClick={() => setShowForm(!showForm)}>
+            {showForm ? 'Отмена' : 'Добавить запись'}
+          </button>
+        </div>
       </div>
+
+      {stats && (
+        <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
+          <div className="card" style={{ padding: '0.75rem', flex: 1 }}>
+            <strong>Всего:</strong> {stats.total}
+          </div>
+          <div className="card" style={{ padding: '0.75rem', flex: 1 }}>
+            <strong>Запланировано:</strong> {stats.planned}
+          </div>
+          <div className="card" style={{ padding: '0.75rem', flex: 1 }}>
+            <strong>В процессе:</strong> {stats.inProgress}
+          </div>
+          <div className="card" style={{ padding: '0.75rem', flex: 1 }}>
+            <strong>Завершено:</strong> {stats.completed}
+          </div>
+        </div>
+      )}
 
       {showForm && (
         <div className="card" style={{ marginBottom: '2rem' }}>
@@ -217,15 +329,15 @@ function AppointmentsList() {
           <button
             className="btn btn-success"
             onClick={handleCreateAppointment}
-            disabled={createAppointmentMutation.isPending}
+            disabled={loading}
           >
-            {createAppointmentMutation.isPending ? '⏳ Создание...' : '✓ Создать запись'}
+            {loading ? 'Создание...' : 'Создать запись'}
           </button>
         </div>
       )}
 
       <div className="grid">
-        {appointments.map(appointment => (
+        {filteredAppointments.map(appointment => (
           <div key={appointment.id} className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
               <div style={{ flex: 1 }}>
@@ -246,10 +358,10 @@ function AppointmentsList() {
               <button
                 className="btn btn-danger"
                 onClick={() => handleDeleteAppointment(appointment.id)}
-                disabled={deleteAppointmentMutation.isPending}
+                disabled={loading}
                 style={{ marginLeft: '1rem' }}
               >
-                {deleteAppointmentMutation.isPending ? '⏳' : '×'}
+                {loading ? '...' : '×'}
               </button>
             </div>
           </div>
@@ -266,8 +378,8 @@ function App() {
     <div className="app">
       <header className="header">
         <div className="container">
-          <h1 className="title">🏥 Система управления больницей</h1>
-          <p className="subtitle">Интеграция React Query - замена useEffect на useQuery и useMutation</p>
+          <h1 className="title">Система управления больницей</h1>
+          <p className="subtitle">Интеграция Redux Toolkit для управления состоянием</p>
         </div>
       </header>
 
@@ -321,13 +433,12 @@ function App() {
           {activeTab === 'patients' && <PatientsList />}
           {activeTab === 'doctors' && <DoctorsList />}
           {activeTab === 'appointments' && <AppointmentsList />}
-
         </div>
       </main>
 
       <footer className="footer">
         <div className="container">
-          <p>Система управления больницей © 2024 | React Query Integration</p>
+          <p>Система управления больницей © 2024 | Redux Toolkit Integration</p>
         </div>
       </footer>
     </div>
