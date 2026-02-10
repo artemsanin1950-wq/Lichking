@@ -1,14 +1,4 @@
-import axios from 'axios'
-
-const API_BASE_URL = 'https://jsonplaceholder.typicode.com'
-
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  timeout: 10000,
-})
+import { httpClient } from './httpClient'
 
 const russianPatients = [
   {
@@ -26,7 +16,7 @@ const russianPatients = [
       geo: { lat: '55.7558', lng: '37.6173' }
     },
     company: {
-      name: 'ООО "Технологии"',
+      name: 'ООО \"Технологии\"',
       catchPhrase: 'Инновационные решения',
       bs: 'IT-услуги'
     }
@@ -46,7 +36,7 @@ const russianPatients = [
       geo: { lat: '59.9343', lng: '30.3351' }
     },
     company: {
-      name: 'ЗАО "Медицина"',
+      name: 'ЗАО \"Медицина\"',
       catchPhrase: 'Здоровье превыше всего',
       bs: 'Медицинские услуги'
     }
@@ -86,7 +76,7 @@ const russianPatients = [
       geo: { lat: '56.0184', lng: '92.8672' }
     },
     company: {
-      name: 'ООО "Стройка"',
+      name: 'ООО \"Стройка\"',
       catchPhrase: 'Надёжное строительство',
       bs: 'Строительство'
     }
@@ -106,7 +96,7 @@ const russianPatients = [
       geo: { lat: '55.0084', lng: '82.9357' }
     },
     company: {
-      name: 'АО "Транспорт"',
+      name: 'АО \"Транспорт\"',
       catchPhrase: 'Быстрая доставка',
       bs: 'Логистика'
     }
@@ -126,7 +116,7 @@ const russianPatients = [
       geo: { lat: '53.2001', lng: '50.15' }
     },
     company: {
-      name: 'ООО "Образование"',
+      name: 'ООО \"Образование\"',
       catchPhrase: 'Знания для всех',
       bs: 'Образовательные услуги'
     }
@@ -166,7 +156,7 @@ const russianPatients = [
       geo: { lat: '56.2965', lng: '43.9361' }
     },
     company: {
-      name: 'ООО "Торговля"',
+      name: 'ООО \"Торговля\"',
       catchPhrase: 'Лучшие цены',
       bs: 'Розничная торговля'
     }
@@ -186,7 +176,7 @@ const russianPatients = [
       geo: { lat: '58.0105', lng: '56.2294' }
     },
     company: {
-      name: 'АО "Энергия"',
+      name: 'АО \"Энергия\"',
       catchPhrase: 'Энергия для жизни',
       bs: 'Энергетика'
     }
@@ -206,7 +196,7 @@ const russianPatients = [
       geo: { lat: '48.4647', lng: '135.0578' }
     },
     company: {
-      name: 'ООО "Дальний Восток"',
+      name: 'ООО \"Дальний Восток\"',
       catchPhrase: 'Развитие региона',
       bs: 'Региональное развитие'
     }
@@ -224,7 +214,7 @@ export const fetchPatient = async (patientId) => {
   if (patient) {
     return patient
   }
-  const response = await api.get(`/users/${patientId}`)
+  const response = await httpClient.get(`/users/${patientId}`)
   return response.data
 }
 
@@ -233,10 +223,10 @@ export const createPatient = async (patientData) => {
   const newPatient = {
     id: Date.now(),
     name: patientData.name,
-    email: patientData.email || `${patientData.name.toLowerCase().replace(/\s/g, '.')}@example.com`,
+    email: patientData.email || `${patientData.name.toLowerCase().replace(/\\s/g, '.')}@example.com`,
     phone: patientData.phone || '+7 (XXX) XXX-XX-XX',
-    username: patientData.name.toLowerCase().replace(/\s/g, '.'),
-    website: `${patientData.name.toLowerCase().replace(/\s/g, '.')}.ru`,
+    username: patientData.name.toLowerCase().replace(/\\s/g, '.'),
+    website: `${patientData.name.toLowerCase().replace(/\\s/g, '.')}.ru`,
     address: {
       city: patientData.city || 'Не указан',
       street: patientData.street || 'Не указан',
@@ -260,8 +250,8 @@ export const updatePatient = async ({ id, ...patientData }) => {
     name: patientData.name,
     email: patientData.email,
     phone: patientData.phone,
-    username: patientData.username || patientData.name.toLowerCase().replace(/\s/g, '.'),
-    website: patientData.website || `${patientData.name.toLowerCase().replace(/\s/g, '.')}.ru`,
+    username: patientData.username || patientData.name.toLowerCase().replace(/\\s/g, '.'),
+    website: patientData.website || `${patientData.name.toLowerCase().replace(/\\s/g, '.')}.ru`,
     address: {
       city: patientData.city || 'Не указан',
       street: patientData.street || '',
@@ -282,3 +272,5 @@ export const deletePatient = async (patientId) => {
   await new Promise(resolve => setTimeout(resolve, 300))
   return { id: patientId }
 }
+
+

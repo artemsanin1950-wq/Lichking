@@ -1,14 +1,4 @@
-import axios from 'axios'
-
-const API_BASE_URL = 'https://jsonplaceholder.typicode.com'
-
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  timeout: 10000,
-})
+import { httpClient } from './httpClient'
 
 const russianAppointments = [
   {
@@ -114,7 +104,7 @@ export const fetchAppointment = async (appointmentId) => {
   if (appointment) {
     return appointment
   }
-  const response = await api.get(`/comments/${appointmentId}`)
+  const response = await httpClient.get(`/comments/${appointmentId}`)
   return {
     id: response.data.id,
     patientName: response.data.name,
@@ -158,3 +148,5 @@ export const deleteAppointment = async (appointmentId) => {
   await new Promise(resolve => setTimeout(resolve, 300))
   return { id: appointmentId }
 }
+
+

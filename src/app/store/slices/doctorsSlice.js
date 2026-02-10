@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit'
-import { fetchDoctors, fetchDoctor } from '../../api/doctors'
+import { fetchDoctors, fetchDoctor } from '../../../shared/api/doctors'
 
 export const loadDoctors = createAsyncThunk(
   'doctors/loadDoctors',

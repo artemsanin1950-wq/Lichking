@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit'
-import { fetchAppointments, fetchAppointment, createAppointment, updateAppointment, deleteAppointment } from '../../api/appointments'
+import { fetchAppointments, fetchAppointment, createAppointment, updateAppointment, deleteAppointment } from '../../../shared/api/appointments'
 
 export const loadAppointments = createAsyncThunk(
   'appointments/loadAppointments',
